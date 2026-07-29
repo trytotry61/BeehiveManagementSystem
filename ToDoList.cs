@@ -1,7 +1,6 @@
-﻿// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 
 public enum ItemStatus
@@ -13,8 +12,10 @@ class Model
 {
     private string Description;
     private string DateString;
+    private Guid nextId;
     public Model(string DateString, string Description, ItemStatus Status = ItemStatus.active)
     {
+        nextId=Guid.NewGuid();
         this.DateString = DateString;
         this.Status = Status;
         this.Description = Description;
@@ -45,6 +46,11 @@ class Model
             }
         }
     }
+    public Guid Id
+    {
+        get;
+        private set;
+    }
     public string GetDaescription
     {
         get
@@ -64,6 +70,10 @@ class Model
             }
         }
     }
+    public override string ToString()
+    {
+        return $"[{Id.ToString().Substring(0,8)}] {DateString} - {Description} ({Status})";
+    }
 
 
 }
@@ -76,15 +86,37 @@ class Service
         string dateString=Console.ReadLine();
         ItemStatus status=ItemStatus.active;
         string description=Console.ReadLine();
-
-
         Model value = new Model(dateString, description, status);
         items.Add(value);
         return value;
     }
-    public bool Remove(Model model)
+    public Model FindById(Guid id)
     {
-        return items.Remove(model);
+        return items.Find(item=>item.Id==id);
+    }
+
+    public bool Remove(Guid id)
+    {
+        var item=FindById(id);
+        if (item != null)
+        {
+            return items.Remove(item);
+        }
+        return false;
+    }
+    public void GetAllTask()
+    {
+        if (items.Count == 0)
+        {
+            Console.WriteLine("Task is empty");
+        }
+        else
+        {
+            foreach(var item in items)
+            {
+                Console.WriteLine(item.ToString());
+            }
+        }
     }
     public Model EditDateString(Model model, string NewDateString)
     {
