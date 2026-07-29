@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
+
+
 
 
 public enum ItemStatus
@@ -8,14 +9,14 @@ public enum ItemStatus
     active,
     completed
 }
-class Model
+public class Model
 {
     private string Description;
     private string DateString;
     private Guid nextId;
     public Model(string DateString, string Description, ItemStatus Status = ItemStatus.active)
     {
-        nextId=Guid.NewGuid();
+        nextId = Guid.NewGuid();
         this.DateString = DateString;
         this.Status = Status;
         this.Description = Description;
@@ -24,8 +25,8 @@ class Model
 
     public ItemStatus Status
     {
-        get { return Status; }
-        set { }
+        get;
+        set;
     }
     public string GetDateString
     {
@@ -60,7 +61,7 @@ class Model
         }
         set
         {
-            if (String.IsNullOrEmpty(value))
+            if (!String.IsNullOrEmpty(value))
             {
                 Description = value;
             }
@@ -72,32 +73,32 @@ class Model
     }
     public override string ToString()
     {
-        return $"[{Id.ToString().Substring(0,8)}] {DateString} - {Description} ({Status})";
+        return $"[{Id.ToString().Substring(0, 8)}] {DateString} - {Description} ({Status})";
     }
 
 
 }
-class Service
+public class Service
 {
     private readonly List<Model> items = new();
-   
+
     public Model NewDate()
     {
-        string dateString=Console.ReadLine();
-        ItemStatus status=ItemStatus.active;
-        string description=Console.ReadLine();
+        string dateString = Console.ReadLine();
+        ItemStatus status = ItemStatus.active;
+        string description = Console.ReadLine();
         Model value = new Model(dateString, description, status);
         items.Add(value);
         return value;
     }
     public Model FindById(Guid id)
     {
-        return items.Find(item=>item.Id==id);
+        return items.FirstOrDefault(item => item.Id == id);
     }
 
     public bool Remove(Guid id)
     {
-        var item=FindById(id);
+        var item = FindById(id);
         if (item != null)
         {
             return items.Remove(item);
@@ -112,59 +113,195 @@ class Service
         }
         else
         {
-            foreach(var item in items)
+            foreach (var item in items)
             {
                 Console.WriteLine(item.ToString());
             }
         }
     }
-    public Model EditDateString(Model model, string NewDateString)
+    public bool EditDateString(Guid Id, string NewDateString)
     {
-        model.GetDateString = NewDateString;
-        return model;
-    }
-    public Model EditDescription(Model model, string NewDescription)
-    {
-        model.GetDaescription = NewDescription;
-        return model;
-    }
-    public Model EditStatus(Model model, ItemStatus NewStatus)
-    {
-        if (model.Status == ItemStatus.active)
+        var item = FindById(Id);
+        if (item.Id != null)
         {
-            model.Status = ItemStatus.completed;
+            try
+            {
+                item.GetDateString = NewDateString;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
-        return model;
+        return false;
+
     }
+    public bool EditDescription(Guid id, string NewDescription)
+    {
+        var item = FindById(id);
+        if (item.Id != null)
+        {
+            try
+            {
+                item.GetDaescription = NewDescription;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+
+
+        }
+        return false;
+    }
+    public bool EditStatus(Guid id, ItemStatus newStatus)
+    {
+        var item = FindById(id);
+        if (item.Id != null)
+        {
+            item.Status = newStatus;
+            return true;
+        }
+        return false;
+    }
+
 
 }
 
 public class Display
 {
-    public void Run()
+    private readonly Service _service;
+    public Display(Service service)
 
     {
-        Service service = new Service();
-        Console.WriteLine("          Главное меню           ");
-        Console.WriteLine("=================================");
-        Console.WriteLine("          Возможности            ");
-        Console.WriteLine("1.Создание события               ");
-        Console.WriteLine("2.Вывод списка событий по дате   ");
-        Console.WriteLine("3.Запись в файл формата .txt     ");
-        Console.WriteLine("3.Запись в файл формата JSON     ");
-        Console.WriteLine("4.Изменения статуса события      ");
-        Console.WriteLine("5.Завершение работы              ");
-        Console.WriteLine("выберите действие:");
-        string choise = Console.ReadLine();
-        switch (choise)
+        _service = service;
+    }
+    public void Run()
+    {
+        while (true)
         {
-            case "1": service.NewDate(); break;
+
+            Console.WriteLine("          Главное меню           ");
+            Console.WriteLine("=================================");
+            Console.WriteLine("          Возможности            ");
+            Console.WriteLine("1.Создание события               ");
+            Console.WriteLine("2.Вывод событий по id            ");
+            Console.WriteLine("3.Запись в файл формата .txt     ");
+            Console.WriteLine("4.Запись в файл формата JSON     ");
+            Console.WriteLine("5.Изменения статуса события      ");
+            Console.WriteLine("6.Изменение описания события     ");
+            Console.WriteLine("7.Измнение даты события          ");
+            Console.WriteLine("8.Вывод всех событий             ");
+            Console.WriteLine("9.Завершение работы              ");
+            Console.WriteLine("---------------------------------");
+            Console.WriteLine("выберите действие:");
+            string choise = Console.ReadLine();
+            switch (choise)
+            {
+                case "1": _service.NewDate(); break;
+                case "2":FindItem();break;
+                case "5":ChangeStatus();break;
+                case "6":ChangeDescription();break;
+                case "7":ChangeDateString();break;
+                case "8": _service.GetAllTask(); break;
+                case "9": return;
+                default: Console.WriteLine("Неверный выбор"); break;
+
+            }
+        }
+    }
+    private void ChangeDescription()
+    {
+        Console.WriteLine("Введите ID события:");
+        if (Guid.TryParse(Console.ReadLine(), out Guid id))
+        {
+            var item = _service.FindById(id);
+            if (item.Id != null)
+            {
+                string newDesc = Console.ReadLine();
+                _service.EditDescription(item.Id, newDesc);
+                Console.WriteLine("Описание обновлено!");
+            }
+            else
+            {
+                Console.WriteLine("Событие не найдено");
+            }
 
         }
-
-
+        else
+        {
+            Console.WriteLine("Неверный формат ID");
+        }
     }
+    private void ChangeStatus()
+    {
+        Console.WriteLine("Введите Id события:");
+        if (Guid.TryParse(Console.ReadLine(), out Guid id))
+        {
+            var item = _service.FindById(id);
+            if (item.Id != null)
+            {
+                _service.EditStatus(item.Id, ItemStatus.completed);
+                Console.WriteLine("Статус события изменен");
+            }
 
+            else
+            {
+                Console.WriteLine("Событие не найдено!");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Неверный формат id");
+        }
+    }
+    private void ChangeDateString()
+    {
+        Console.WriteLine("Введите Id события");
+        if (Guid.TryParse(Console.ReadLine(), out Guid id))
+        {
+            var item = _service.FindById(id);
+            if (item.Id != null)
+            {
+                Console.WriteLine("Изменение даты события в формате дд/мм/гг");
+                string NewDateString = Console.ReadLine();
+                _service.EditDateString(item.Id, NewDateString);
+            }
+            else
+            {
+                Console.WriteLine("Событие не найдено");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Неверный формат id");
+        }
+    }
+    private void FindItem()
+    {
+        Console.WriteLine("Введите id события:");
+        if(Guid.TryParse(Console.ReadLine(),out Guid id))
+        {
+            var item=_service.FindById(id);
+            if (item.Id != null)
+            {
+                Console.WriteLine("Начало поиска....");
+                Console.WriteLine(_service.FindById(item.Id));
+
+            }
+            else
+            {
+                Console.WriteLine("Событие не найдено");
+            }
+
+        }
+        else
+        {
+            Console.WriteLine("Неправильный формат Id");
+        }
+    }
 }
 class ToDoList
 {
