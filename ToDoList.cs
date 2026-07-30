@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-
-
-
-
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 public enum ItemStatus
 {
     active,
@@ -77,6 +77,15 @@ public class Model
     }
 
 
+
+}
+
+public class TodoItemDto
+{
+    public Guid id {get;set;}
+    public string DateString {get;set;}
+    public string Description {get;set;}
+    public ItemStatus Status {get;set;}
 }
 public class Service
 {
@@ -166,6 +175,100 @@ public class Service
         }
         return false;
     }
+    public void ExportToTxt(string filePath= null)
+    {
+        if (items.Count == 0)
+        {
+            Console.WriteLine("Данные для экспорта не найдены");
+            return;
+        }
+        if (string.IsNullOrEmpty(filePath))
+        {
+            string timestamp=DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
+            filePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,$"to_do_export_{timestamp}.txt");
+        }
+        try
+        {
+            using(StreamWriter writer=new StreamWriter(filePath, false, Encoding.UTF8))
+            {
+                
+            writer.WriteLine("=====================================");
+            writer.WriteLine("         To-Do List Export           ");
+            writer.WriteLine("-------------------------------------");
+            writer.WriteLine($"Дата экспорта:{DateTime.Now:dd.MM.yyyy HH:mm}");
+            writer.WriteLine("=====================================");
+            writer.WriteLine();
+            writer.WriteLine($"количество задач:{items.Count}");
+            writer.WriteLine($"Активных:{items.Count(i=>i.Status==ItemStatus.active)}");
+            writer.WriteLine($"Завершенных:{items.Count(i=>i.Status==ItemStatus.completed)}");
+            writer.WriteLine();
+            writer.WriteLine("-------------------------------------");
+            int index=1;
+            foreach(var item in items)
+                {
+                    writer.WriteLine($"{index,3} ID:{item.Id}");
+                    writer.WriteLine($"Дата:{item.GetDateString}");
+                    writer.WriteLine($"Описание:{item.GetDaescription}");
+                    writer.WriteLine($"Статус:{item.Status}");
+                    writer.WriteLine();
+                    writer.WriteLine("----------------------------------");
+                    index++;
+                }
+            }
+            Console.WriteLine("Данные успешно сохранены");
+            Console.WriteLine($" по пути :{filePath}");
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine($"{ex.Message}");
+        }
+    }
+    public void ExportToJSON( string filePath)
+    {
+        if (items.Count == 0)
+        {
+            Console.WriteLine("Данные для экспорта не найдены");
+            return;
+        }
+        if (string.IsNullOrEmpty(filePath))
+        {
+            string timestamp=DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
+            filePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,$"todo_export_{timestamp}.json");
+        }
+        try
+        {
+            var ietmDto=items.Select(item=>new TodoItemDto
+            {
+                id=item.Id,
+                DateString=item.GetDateString,
+                Description=item.GetDaescription,
+                Status=item.Status
+            }).ToList();
+            var exportData=new
+            {
+                ExportDate=DateTime.Now,
+                TotalItems=ietmDto.Count,
+                ActiveItems=ietmDto.Count(i=>i.Status==ItemStatus.active),
+                CompletedItem=ietmDto.Count(i=>i.Status==ItemStatus.completed)
+            };
+            var options=new JsonSerializerOptions
+            {
+                WriteIndented=true,
+                PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull
+            };
+            string jsonString=JsonSerializer.Serialize(exportData,options);
+            File.WriteAllText(filePath,jsonString,Encoding.UTF8);
+            Console.WriteLine($"Данные успешно экспортирвоаны в JSON файл: ");
+            Console.WriteLine($"{filePath}");
+
+        }catch(Exception ex)
+        {
+            Console.WriteLine($" Ощибка при экспорте в JSON {ex.Message}");
+        }
+
+    }
+
 
 
 }
