@@ -82,10 +82,18 @@ public class Model
 
 public class TodoItemDto
 {
-    public Guid id {get;set;}
-    public string DateString {get;set;}
-    public string Description {get;set;}
-    public ItemStatus Status {get;set;}
+    public Guid id { get; set; }
+    public string DateString { get; set; }
+    public string Description { get; set; }
+    public ItemStatus Status { get; set; }
+}
+public  class ImportData
+{
+    public DateTime ExportDate { get; set; }
+    public int TotalItems { get; set; }
+    public int ActiveItems { get; set; }
+    public int CompletedItems { get; set; }
+    public List<TodoItemDto> Items { get; set; }
 }
 public class Service
 {
@@ -175,7 +183,7 @@ public class Service
         }
         return false;
     }
-    public void ExportToTxt(string filePath= null)
+    public void ExportToTxt(string filePath = null)
     {
         if (items.Count == 0)
         {
@@ -184,27 +192,27 @@ public class Service
         }
         if (string.IsNullOrEmpty(filePath))
         {
-            string timestamp=DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
-            filePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,$"to_do_export_{timestamp}.txt");
+            string timestamp = DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
+            filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"to_do_export_{timestamp}.txt");
         }
         try
         {
-            using(StreamWriter writer=new StreamWriter(filePath, false, Encoding.UTF8))
+            using (StreamWriter writer = new StreamWriter(filePath, false, Encoding.UTF8))
             {
-                
-            writer.WriteLine("=====================================");
-            writer.WriteLine("         To-Do List Export           ");
-            writer.WriteLine("-------------------------------------");
-            writer.WriteLine($"Дата экспорта:{DateTime.Now:dd.MM.yyyy HH:mm}");
-            writer.WriteLine("=====================================");
-            writer.WriteLine();
-            writer.WriteLine($"количество задач:{items.Count}");
-            writer.WriteLine($"Активных:{items.Count(i=>i.Status==ItemStatus.active)}");
-            writer.WriteLine($"Завершенных:{items.Count(i=>i.Status==ItemStatus.completed)}");
-            writer.WriteLine();
-            writer.WriteLine("-------------------------------------");
-            int index=1;
-            foreach(var item in items)
+
+                writer.WriteLine("=====================================");
+                writer.WriteLine("         To-Do List Export           ");
+                writer.WriteLine("-------------------------------------");
+                writer.WriteLine($"Дата экспорта:{DateTime.Now:dd.MM.yyyy HH:mm}");
+                writer.WriteLine("=====================================");
+                writer.WriteLine();
+                writer.WriteLine($"количество задач:{items.Count}");
+                writer.WriteLine($"Активных:{items.Count(i => i.Status == ItemStatus.active)}");
+                writer.WriteLine($"Завершенных:{items.Count(i => i.Status == ItemStatus.completed)}");
+                writer.WriteLine();
+                writer.WriteLine("-------------------------------------");
+                int index = 1;
+                foreach (var item in items)
                 {
                     writer.WriteLine($"{index,3} ID:{item.Id}");
                     writer.WriteLine($"Дата:{item.GetDateString}");
@@ -218,12 +226,12 @@ public class Service
             Console.WriteLine("Данные успешно сохранены");
             Console.WriteLine($" по пути :{filePath}");
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             Console.WriteLine($"{ex.Message}");
         }
     }
-    public void ExportToJSON( string filePath)
+    public void ExportToJSON(string filePath = null)
     {
         if (items.Count == 0)
         {
@@ -232,41 +240,79 @@ public class Service
         }
         if (string.IsNullOrEmpty(filePath))
         {
-            string timestamp=DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
-            filePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,$"todo_export_{timestamp}.json");
+            string timestamp = DateTime.Now.ToString("yyyy/MM/dd_HH-mm-ss");
+            filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"todo_export_{timestamp}.json");
         }
         try
         {
-            var ietmDto=items.Select(item=>new TodoItemDto
+            var ietmDto = items.Select(item => new TodoItemDto
             {
-                id=item.Id,
-                DateString=item.GetDateString,
-                Description=item.GetDaescription,
-                Status=item.Status
+                id = item.Id,
+                DateString = item.GetDateString,
+                Description = item.GetDaescription,
+                Status = item.Status
             }).ToList();
-            var exportData=new
+            var exportData = new
             {
-                ExportDate=DateTime.Now,
-                TotalItems=ietmDto.Count,
-                ActiveItems=ietmDto.Count(i=>i.Status==ItemStatus.active),
-                CompletedItem=ietmDto.Count(i=>i.Status==ItemStatus.completed)
+                ExportDate = DateTime.Now,
+                TotalItems = ietmDto.Count,
+                ActiveItems = ietmDto.Count(i => i.Status == ItemStatus.active),
+                CompletedItem = ietmDto.Count(i => i.Status == ItemStatus.completed)
             };
-            var options=new JsonSerializerOptions
+            var options = new JsonSerializerOptions
             {
-                WriteIndented=true,
-                PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-                DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull
+                WriteIndented = true,
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
             };
-            string jsonString=JsonSerializer.Serialize(exportData,options);
-            File.WriteAllText(filePath,jsonString,Encoding.UTF8);
+            string jsonString = JsonSerializer.Serialize(exportData, options);
+            File.WriteAllText(filePath, jsonString, Encoding.UTF8);
             Console.WriteLine($"Данные успешно экспортирвоаны в JSON файл: ");
             Console.WriteLine($"{filePath}");
 
-        }catch(Exception ex)
+        }
+        catch (Exception ex)
         {
             Console.WriteLine($" Ощибка при экспорте в JSON {ex.Message}");
         }
 
+    }
+    public bool ImportFromJSON(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Файл не найден {filePath}");
+            return false;
+        }
+        try
+        {
+            string jsonString = File.ReadAllText(filePath, Encoding.UTF8);
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+            var importData=JsonSerializer.Deserialize<ImportData>(jsonString,options);
+            if (importData?.Items == null || importData.Items.Count == 0)
+            {
+                Console.WriteLine("Нет данных для импорта");
+                return false;
+            }
+            foreach (var itemDto in importData.Items)
+            {
+                var item = new Model(itemDto.DateString, itemDto.Description, itemDto.Status);
+                items.Add(item);
+
+            }
+            Console.WriteLine($"Импортировано {importData.Items.Count} задач в файл");
+            Console.WriteLine($"{filePath}");
+            return true;
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка в импорте в файл JSON {ex.Message}");
+            return false;
+        }
     }
 
 
@@ -293,23 +339,27 @@ public class Display
             Console.WriteLine("2.Вывод событий по id            ");
             Console.WriteLine("3.Запись в файл формата .txt     ");
             Console.WriteLine("4.Запись в файл формата JSON     ");
-            Console.WriteLine("5.Изменения статуса события      ");
-            Console.WriteLine("6.Изменение описания события     ");
-            Console.WriteLine("7.Измнение даты события          ");
-            Console.WriteLine("8.Вывод всех событий             ");
-            Console.WriteLine("9.Завершение работы              ");
+            Console.WriteLine("5.Импорт из JSON файлы           ");
+            Console.WriteLine("6.Изменения статуса события      ");
+            Console.WriteLine("7.Изменение описания события     ");
+            Console.WriteLine("8.Измнение даты события          ");
+            Console.WriteLine("9.Вывод всех событий             ");
+            Console.WriteLine("10.Завершение работы              ");
             Console.WriteLine("---------------------------------");
-            Console.WriteLine("выберите действие:");
+            Console.WriteLine("Выберите действие:");
             string choise = Console.ReadLine();
             switch (choise)
             {
                 case "1": _service.NewDate(); break;
-                case "2":FindItem();break;
-                case "5":ChangeStatus();break;
-                case "6":ChangeDescription();break;
-                case "7":ChangeDateString();break;
-                case "8": _service.GetAllTask(); break;
-                case "9": return;
+                case "2": FindItem(); break;
+                case "3": _service.ExportToTxt(); break;
+                case "4": _service.ExportToJSON(); break;
+                case "5":ImportFromJSON();break;
+                case "6": ChangeStatus(); break;
+                case "7": ChangeDescription(); break;
+                case "8": ChangeDateString(); break;
+                case "9": _service.GetAllTask(); break;
+                case "10": return;
                 default: Console.WriteLine("Неверный выбор"); break;
 
             }
@@ -385,9 +435,9 @@ public class Display
     private void FindItem()
     {
         Console.WriteLine("Введите id события:");
-        if(Guid.TryParse(Console.ReadLine(),out Guid id))
+        if (Guid.TryParse(Console.ReadLine(), out Guid id))
         {
-            var item=_service.FindById(id);
+            var item = _service.FindById(id);
             if (item.Id != null)
             {
                 Console.WriteLine("Начало поиска....");
@@ -404,6 +454,19 @@ public class Display
         {
             Console.WriteLine("Неправильный формат Id");
         }
+    }
+    private void ImportFromJSON()
+    {
+        Console.WriteLine("=======Импорт из JSON======");
+        Console.WriteLine("---------------------------");
+        Console.Write("Введите путь к JSON файлу");
+        string filePath=Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            Console.WriteLine($"Файл {filePath} не найден");
+            return;
+        }
+        _service.ImportFromJSON(filePath);
     }
 }
 class ToDoList
