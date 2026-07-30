@@ -1,0 +1,70 @@
+# ====================================
+# .gitignore для C# / .NET проекта
+# ====================================
+
+# Visual Studio
+## Скомпилированные файлы
+/bin/
+/obj/
+/packages/
+*.exe
+*.dll
+*.pdb
+*.mdb
+
+## Пользовательские настройки
+*.user
+*.suo
+*.userprefs
+*.cache
+*.tmp
+*.log
+
+## Visual Studio Code
+/.vscode/
+*.code-workspace
+
+## Rider
+/.idea/
+
+## Visual Studio Temp Files
+*.vs/
+*.vsss
+*.sln.docstates
+
+# NuGet
+## Восстанавливаются через `dotnet restore` или `nuget restore`
+/packages/
+*.nupkg
+*.snupkg
+
+# Тесты
+TestResults/
+*.coverage
+*.trx
+
+# Папки с экспортом (если создаются в проекте)
+/Exports/
+*.json
+*.txt
+*.csv
+*.xml
+
+# Системные файлы
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Пользовательские данные (если сохраняются в файлы)
+*.db
+*.sqlite
+*.mdf
+*.ldf
+
+# Секреты и ключи
+*.key
+*.pem
+*.crt
+*.pfx
+appsettings*.Development.json
+secrets.json
