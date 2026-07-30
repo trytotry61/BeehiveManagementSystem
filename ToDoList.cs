@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,10 +14,9 @@ public class Model
 {
     private string Description;
     private string DateString;
-    private Guid nextId;
     public Model(string DateString, string Description, ItemStatus Status = ItemStatus.active)
     {
-        nextId = Guid.NewGuid();
+        Id = Guid.NewGuid();
         this.DateString = DateString;
         this.Status = Status;
         this.Description = Description;
@@ -73,7 +73,7 @@ public class Model
     }
     public override string ToString()
     {
-        return $"[{Id.ToString().Substring(0, 8)}] {DateString} - {Description} ({Status})";
+        return $"[{Id}] {DateString} - {Description} ({Status})";
     }
 
 
@@ -101,8 +101,10 @@ public class Service
 
     public Model NewDate()
     {
+        Console.WriteLine("Введите дату события в формате дд/мм/гг");
         string dateString = Console.ReadLine();
         ItemStatus status = ItemStatus.active;
+        Console.WriteLine("Введите описание события ");
         string description = Console.ReadLine();
         Model value = new Model(dateString, description, status);
         items.Add(value);
@@ -257,13 +259,15 @@ public class Service
                 ExportDate = DateTime.Now,
                 TotalItems = ietmDto.Count,
                 ActiveItems = ietmDto.Count(i => i.Status == ItemStatus.active),
-                CompletedItem = ietmDto.Count(i => i.Status == ItemStatus.completed)
+                CompletedItem = ietmDto.Count(i => i.Status == ItemStatus.completed),
+                Items=ietmDto
             };
             var options = new JsonSerializerOptions
             {
                 WriteIndented = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             };
             string jsonString = JsonSerializer.Serialize(exportData, options);
             File.WriteAllText(filePath, jsonString, Encoding.UTF8);
@@ -473,6 +477,9 @@ class ToDoList
 {
     public static void Main()
     {
+        Service service =new Service();
+        Display display =new Display(service);
+        display.Run();
 
     }
 }
