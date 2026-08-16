@@ -1,12 +1,17 @@
 
+interface IMovable
+{
+    public void Move()
+    {
+        Console.WriteLine($"the Bee moved");
+    }
+}
 
-
-
-abstract  public class Bee
+public abstract class Bee:IMovable
 {   
     int healtPoint;
-    string Name;
-    double Speed;
+    string name;
+    double speed;
     Guid id;
     public enum Role
     {
@@ -20,42 +25,42 @@ abstract  public class Bee
     }
 
 
-    public void Move(){}
-    public void ToBuzz(){}
+    public abstract void Move();
+    public abstract void ToBuzz();
 }
 public class Hive
 {
-    double NectarCount;
-    double WaterCount;
-    double HoneyCount;
-    double Area;
+    double nectarCount;
+    double waterCount;
+    double honeyCount;
+    double area;
     public Hive(double NectarCount,double WaterCount,double HoneyCount,double Area)
     {
-        this.Area=Area;
-        this.NectarCount=NectarCount;
-        this.HoneyCount=HoneyCount;
-        this.WaterCount=WaterCount;
+        this.area=Area;
+        this.nectarCount=NectarCount;
+        this.honeyCount=HoneyCount;
+        this.waterCount=WaterCount;
     }
-    public double GetnectarCount
+    public double NectarCount
     {
-        get=>NectarCount;
-        set=>NectarCount=value;
+        get=>nectarCount;
+        set=>nectarCount=value;
     }
-    public double GetArea
+    public double Area
     {
-        get=>Area;
-        set=>Area=value;
+        get=>area;
+        set=>area=value;
 
     }
-    public double GetHoneyCount
+    public double HoneyCount
     {
-        get=>HoneyCount;
-        set=>HoneyCount=value;
+        get=>honeyCount;
+        set=>honeyCount=value;
     }
-    public double GetWaterCount
+    public double WaterCount
     {
-        get=>WaterCount;
-        set=>WaterCount=value;
+        get=>waterCount;
+        set=>waterCount=value;
     }
 }
 public class ManageHive
@@ -65,30 +70,30 @@ public class ManageHive
 public class Queen : Bee
 {
     private int healtPoint;
-    private string Name;
-    private double Speed;
-    public Queen(int healtPoint,string Name,double Speed=5,Role role = Role.Queen)
+    private string name;
+    private double speed;
+    public Queen(int healtPoint,string name,double speed=5,Role role = Role.Queen)
     {
-        if (this.Name == null)
+        if (name == null)
         {
             throw new Exception("Name can't be null");
         }
         else
         {
-            this.Name=Name;
+            this.name=name;
         }
         this.healtPoint=250;
-        this.Speed=Speed;
+        this.speed=speed;
         Id=Guid.NewGuid();
     }   
     
 
     
-    public void Move()
+    public override void Move()
     {
-        Console.WriteLine($"Bee moved of {Speed} y.e ");
+        Console.WriteLine($"Bee moved of {speed} y.e ");
     }
-    public void ToBuzz()
+    public override void ToBuzz()
     {
         Console.WriteLine("The Bee is buzzing");
     }
@@ -98,40 +103,40 @@ public class Queen : Bee
         get;
         private set;
     }
-    public int GethealtPoint{
+    public int HealtPoint{
         get{return healtPoint;}
         set{healtPoint=value;}
     }
-    public string GetName
+    public string Name
     {
-        get{return Name;}
+        get{return name;}
         set
         {
-            this.Name=value;
+            name=value;
         }
     }
-    public double GetSpeed
+    public double Speed
     {
-        get{return Speed;}
-        set{this.Speed=value;}
+        get{return speed;}
+        set{speed=value;}
     }
     
 }
 class BeeBuilder : Bee
 {
     private int healtPoint;
-    private double Speed;
-    private string Name;
-    public BeeBuilder(string Name,int healtPoint=80,double Speed=10,Role role = Role.Builder)
+    private double speed;
+    private string name;
+    public BeeBuilder(string name,int healtPoint=80,double speed=10,Role role = Role.Builder)
     {
-        if (this.Name == null)
+        if (name == null)
         {
             throw new Exception("Name can't be null");
 
         }
         else
         {
-            this.Name=Name;
+            this.name=name;
         }
         this.healtPoint=healtPoint;
         this.Speed=Speed;
@@ -162,11 +167,11 @@ class BeeBuilder : Bee
     }
     
 
-    public void Move()
+    public override void Move()
     {
         Console.WriteLine($"Bee moved of {Speed} y.e.");
     }
-    public void ToBuzz()
+    public  override void ToBuzz()
     {
         Console.WriteLine("the Bee to buzzing");
     }
@@ -208,11 +213,11 @@ class BeeDefender : Bee
         get=>Speed;
         set=>Speed=value;
     }
-    public void Move()
+    public override void Move()
     {
         Console.WriteLine($"Bee moved of {Speed} y.e.");
     }
-    public void ToBuzz()
+    public override void ToBuzz()
     {
         Console.WriteLine("the Bee to buzzing");
     }
@@ -256,11 +261,11 @@ class Drone:Bee
         get=>Name;
         set=>Name=value;
     }
-    public void ToBuzz()
+    public override void ToBuzz()
     {
         Console.WriteLine("The Bee to buzzing ");
     }
-    public void Move()
+    public override void Move()
     {
         Console.WriteLine($"The Bee moved of {Speed} y.e.");
     }
@@ -309,11 +314,11 @@ class BeeRanger : Bee
         get=>Speed;
         set=>Speed=value;
     }
-    public void ToBuzz()
+    public  override void ToBuzz()
     {
         Console.WriteLine("The bee to buzzing");
     }
-    public void Move()
+    public  override void Move()
     {
         Console.WriteLine($"The Bee moved {Speed} y.e.");
     }
